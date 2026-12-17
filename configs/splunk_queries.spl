@@ -1,21 +1,17 @@
-# Splunk Enterprise v10.6.2 Custom SPL Queries
-# Add On: Fortinet FortiGate Add On for Splunk (sourcetype=fgt_log)
-# Index: fortigate
-
-# 1. External Port Scan and DoS Detections
+# 1. Port scans and DoS blocks
 index=fortigate (action="deny" OR action="blocked" OR action="close" OR subtype="anomaly")
 | stats dc(dstport) AS unique_ports_probed, count AS total_blocks, values(attack) AS dos_alert by srcip, dstip
 | sort - unique_ports_probed
 
-# 2. Blocked DMZ to LAN Pivot Attempts
+# 2. Blocked DMZ to LAN traffic
 index=fortigate srcintf="port3" dstintf="port2" (action="deny" OR action="blocked" OR log_action="deny")
 | table _time, srcip, dstip, dstport, action, policyid
 
-# 3. Firewall Admin Brute Force Attempts (Dashboard Panel and High Severity Scheduled Alert)
+# 3. Failed admin logins (also used for the scheduled alert)
 index=fortigate subtype="system" logdesc="Admin login failed"
 | stats count AS failed_attempts, values(ui) AS login_method by srcip, user
 | where failed_attempts >= 3
 
-# 4. Firewall Traffic Allowed vs Denied Over Time
+# 4. Allowed vs blocked traffic over time
 index=fortigate type="traffic"
 | timechart count by action
